@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4e9">
+  <meta name="description" content="在解绳大师的工作台上理顺彩绳、拆解螺孔。支持触屏和鼠标，自动保存进度。">
+  <title>解绳大师 · 绳结工坊</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="art.js" defer></script>
+  <script src="puzzles.js" defer></script>
+  <script src="board.js" defer></script>
+  <script src="plates.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand"><span class="brand-mark"><canvas id="brand-art" width="84" height="84" aria-hidden="true"></canvas></span><div>绳结工坊<small>KNOT STUDIO</small></div></div>
+      <nav class="modes" aria-label="游戏模式">
+        <button class="mode active" data-mode="rope" aria-pressed="true"><i data-icon="rope"></i>经典解绳</button>
+        <button class="mode" data-mode="plate" aria-pressed="false"><i data-icon="bolt"></i>拆解螺孔</button>
+      </nav>
+      <div class="header-actions">
+        <button id="sound" class="round" title="关闭音效" aria-label="关闭音效" aria-pressed="true"><i data-icon="volume"></i></button>
+        <button id="help" class="help-btn" aria-label="玩法说明"><i data-icon="help"></i><span>玩法说明</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <div class="kicker"><span></span><b id="hero-category">绳结解谜</b><span class="slash">/</span><span lang="en" id="hero-en">ROPE PUZZLE</span></div>
+        <h1 id="title">解绳大师<span class="title-dot">.</span></h1>
+        <p id="subtitle">移动绳扣，理顺每一根交错的彩绳。</p>
+      </div>
+      <canvas id="hero-art" width="600" height="210" aria-hidden="true"></canvas>
+    </section>
+    <div class="game-layout">
+      <section class="play-area" aria-label="游戏棋盘">
+        <div class="machine">
+          <div class="machine-head">
+            <div class="machine-label"><span class="live-dot"></span><span id="board-status">游戏进行中</span></div>
+            <div class="board-number" id="board-number">BOARD Nº 01</div>
+          </div>
+          <div class="playing-surface">
+            <canvas id="board" tabindex="0" aria-label="解绳棋盘，方向键移动，回车选择绳扣或空孔"></canvas>
+          </div>
+          <div class="machine-foot" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></div>
+          <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+        </div>
+        <div class="instruction"><span class="instruction-icon"><i data-icon="hand"></i></span><strong>操作提示</strong><span class="v-rule"></span><span id="message" role="status" aria-live="polite" aria-atomic="true">拖动下方绳扣到空孔，也可依次点击绳扣和空孔。</span></div>
+      </section>
+      <aside class="sidebar" aria-label="关卡和工具">
+        <section class="card level-card">
+          <div class="card-title"><h2><i data-icon="flag"></i>当前关卡</h2><button id="levels" class="text-btn">选关<i data-icon="grid"></i></button></div>
+          <div class="level-details"><div class="level-digits"><span id="level-no">01</span><span class="level-total"> / <span id="level-total">12</span></span></div><span class="difficulty"><i data-icon="bars"></i><span id="difficulty">入门</span></span></div>
+          <div id="level-name" class="level-name"></div>
+          <div class="segments" id="segments" aria-hidden="true"></div>
+          <div class="stat-grid">
+            <div><div class="stat-label"><i id="metric-icon" data-icon="cross"></i><span id="metric-label">交叉数</span></div><strong class="cross-value" id="metric">0</strong></div>
+            <div><div class="stat-label"><i data-icon="steps"></i>移动步数</div><strong id="moves">0</strong></div>
+          </div>
+        </section>
+        <section class="card tool-card">
+          <div class="card-title"><h2><i data-icon="tools"></i>棋盘工具</h2></div>
+          <button class="primary hint" id="hint"><i data-icon="bulb"></i><span>提示一步</span><i data-icon="arrow"></i></button>
+          <div class="tool-row">
+            <button class="secondary" id="undo" disabled><i data-icon="undo"></i>撤销</button>
+            <button class="secondary" id="restart"><i data-icon="restart"></i>重来</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <footer class="page-foot"><span class="spools" aria-hidden="true"><b></b><b></b><b></b><b></b></span><span>绳结工坊</span><span class="footer-progress"><i data-icon="check-circle"></i><span id="completion-count">已完成 0 / 12 关</span></span></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-heading">
+    <div class="dialog-head"><span id="dialog-tag"></span><button id="close" class="round" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <h2 id="dialog-heading"></h2>
+    <div id="dialog-content"></div>
+  </dialog>
+</body>
+</html>

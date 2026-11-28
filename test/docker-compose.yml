@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  cbi_agent:
+    image: cpp_app:3.3.28
+    container_name: cbi_agent
+
+    command:
+      - cbi_agent
+
+    volumes:
+      - /var/local/bimss/conf/wxz:/opt/mss/conf
+      - /var/local/bimss/logs/wxz:/opt/mss/log
+
+    stdin_open: true
+    tty: true
