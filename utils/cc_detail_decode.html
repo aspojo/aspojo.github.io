@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ccDetail 接口数据解析器</title>
+    <style>
+        * { box-sizing: border-box; }
+        :root { color-scheme: light; --ink: #172a30; --muted: #53696d; --line: #d3dfe0; --accent: #12685a; }
+        body { margin: 0; padding: 24px; color: var(--ink); background: #f3f6f6; font: 15px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif; }
+        main { max-width: 1040px; margin: 0 auto; }
+        header { margin: 0 0 20px; }
+        a { color: var(--accent); }
+        h1 { margin: 12px 0 4px; font-size: clamp(24px, 4vw, 32px); }
+        h2, label { margin: 0; font-size: 18px; font-weight: 650; }
+        .hint { margin: 4px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+        .panel { margin-bottom: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+        textarea, code, pre { font-family: Consolas, "Courier New", monospace; }
+        textarea { display: block; width: 100%; min-height: 145px; margin: 12px 0; padding: 12px; border: 1px solid #9cafb2; border-radius: 5px; resize: vertical; font-size: 14px; line-height: 1.55; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        button { min-height: 40px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 5px; background: #f4f7f7; color: var(--ink); font: inherit; cursor: pointer; }
+        button:hover { background: #e7efed; }
+        .primary { border-color: var(--accent); background: var(--accent); color: white; font-weight: 650; }
+        .primary:hover { background: #0d5247; }
+        #error { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid #aa3437; color: #962b30; background: #fff2f2; }
+        dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 12px 0 0; }
+        dt { color: var(--muted); font-size: 14px; }
+        dd { margin: 1px 0 0; font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
+        table { width: 100%; margin-top: 12px; border-collapse: collapse; table-layout: fixed; }
+        th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+        thead th { background: #eaf3f0; color: #234c43; }
+        tbody th { font-weight: 500; }
+        pre { max-height: 520px; margin: 12px 0 0; padding: 14px; overflow: auto; border-radius: 5px; color: #e4f0ec; background: #1c2b2e; font-size: 13px; }
+        @media (max-width: 620px) {
+            body { padding: 14px; }
+            .panel { padding: 14px; }
+            dl { grid-template-columns: repeat(2, 1fr); }
+            th, td { padding: 7px 5px; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <a href="../mss.html">← MSS 报文解析工具集</a>
+        <h1>ccDetail 接口数据解析器</h1>
+        <p class="hint"><code>/cc/ccDetail</code> · <code>MSS.CC.ClientTrainDetailReply</code> · 本地离线解析</p>
+    </header>
+    <form class="panel" id="inputForm">
+        <label for="hexInput">十六进制响应数据</label>
+        <p class="hint" id="formatHint">粘贴完整的响应体，字节之间可用空格或换行分隔。</p>
+        <textarea id="hexInput" aria-describedby="formatHint error" spellcheck="false" placeholder="0a 70 08 01 10 01 …"></textarea>
+        <div class="actions">
+            <button type="submit" class="primary">解析</button>
+            <button type="button" id="exampleBtn">载入示例</button>
+            <button type="button" id="clearBtn">清空</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+    </form>
+    <div id="result" hidden>
+        <section class="panel">
+            <h2>报文概览</h2>
+            <dl>
+                <div><dt>列车 MSS 编号</dt><dd id="trainId"></dd></div>
+                <div><dt>列车标识 PVID</dt><dd id="pvid"></dd></div>
+                <div><dt>报文长度</dt><dd id="size"></dd></div>
+                <div><dt>ATP 自检记录</dt><dd id="atpCount"></dd></div>
+            </dl>
+        </section>
+        <section class="panel" id="comparison">
+            <h2 id="ccHeading">CC 双端状态</h2>
+            <table aria-labelledby="ccHeading">
+                <thead><tr><th scope="col">状态项</th><th scope="col">CC1</th><th scope="col">CC2</th></tr></thead>
+                <tbody id="ccRows"></tbody>
+            </table>
+        </section>
+        <section class="panel">
+            <h2>解析结果 JSON</h2>
+            <p class="hint">仅列出报文中出现的已定义字段。bytes 字段以 Base64 显示。</p>
+            <pre id="json" tabindex="0"></pre>
+        </section>
+    </div>
+</main>
+<script src="./libs/http_cdn.jsdelivr.net_npm_protobufjs@7.2.6_dist_protobuf.js"></script>
+<script src="./cc_detail_schema.js"></script>
+<script src="./cc_detail_decode.js"></script>
+<script>
+    const sampleHex = [
+        "0a700801100118c1bb012220080010ff0118ff0120ff01280030ff01380040ffff0348005000580060006800480050017a1808001000180020002800300038004000480050005800600082011f080110001800200028003000380040004800500058006000680070009001009a0100a20100",
+        "127508011093a401180020aa0128013802423008ffffffff0f18ffffffff0f28ffffffff0f38ffffffff0f48ffffffff0f500058006000a00100a80100b00100b801005000580060006800880100a00101a80100b00100b80100c20108100120012893a401c80100d00100d80100e00100e80100f00101",
+        "1a7508021094a401180120aa0128013802423008ffffffff0f18ffffffff0f28ffffffff0f38ffffffff0f48ffffffff0f500158016001a00100a80100b00100b801005000580060006800880100a00101a80100b00100b80100c20108100120022894a401c80100d00100d80100e00100e80100f00101",
+        "221c08011000180120003a08000000000000000042080000000000000000",
+        "221c08021000180120003a08000000000000000042080000000000000000",
+        "2a00"
+    ].join("");
+    const hexInput = document.getElementById("hexInput");
+    const result = document.getElementById("result");
+    const errorBox = document.getElementById("error");
+    const missing = "未提供";
+    const atsLabels = { ATS_UNKNOWN: "未知", ATS_NORMAL: "正常", ATS_FAULT: "故障" };
+    const ccFields = [
+        ["设备编号", cc => cc.cc_device_id],
+        ["激活状态", cc => cc.active, { 0: "激活", 1: "非激活", 2: "未知" }],
+        ["主备状态", cc => cc.hoststyle, { 0xaa: "A 系主用，B 系备用", 0x55: "A 系备用，B 系主用", 0x77: "A 系主用，B 系故障", 0x99: "A 系故障，B 系主用", 0xff: "双系故障" }],
+        ["主备同步", cc => cc.syncState, { 0: "不同步", 1: "同步" }],
+        ["ATP 自检", cc => cc.isAc, { true: "通过", false: "未通过" }],
+        ["TI 主机", cc => cc.ti_host_status, { 0: "正常", 1: "异常", 2: "未知" }],
+        ["ATS 通信", cc => cc.commstates?.atsCommState, atsLabels],
+        ["ATS A 网", cc => cc.commstates?.atsANetState, atsLabels],
+        ["ATS B 网", cc => cc.commstates?.atsBNetState, atsLabels]
+    ];
+
+    function renderComparison(first, second) {
+        const rows = document.getElementById("ccRows");
+        rows.replaceChildren();
+        document.getElementById("comparison").hidden = !first && !second;
+        if (!first && !second) return;
+        for (const [label, read, labels] of ccFields) {
+            const row = rows.insertRow();
+            const heading = document.createElement("th");
+            heading.scope = "row";
+            heading.textContent = label;
+            row.append(heading);
+            for (const cc of [first, second]) {
+                const value = cc && read(cc);
+                row.insertCell().textContent = labels?.[value] ?? value ?? missing;
+            }
+        }
+    }
+
+    function resetResult() {
+        result.hidden = true;
+        errorBox.hidden = true;
+        errorBox.textContent = "";
+        hexInput.removeAttribute("aria-invalid");
+    }
+
+    function parseInput() {
+        resetResult();
+        try {
+            const { byteLength, data } = decodeCcDetailHex(hexInput.value);
+            document.getElementById("trainId").textContent = data.trainStates?.trainId ?? missing;
+            document.getElementById("pvid").textContent = data.trainStates?.pvid ?? missing;
+            document.getElementById("size").textContent = byteLength + " 字节";
+            document.getElementById("atpCount").textContent = (data.ccInitRst?.length ?? 0) + " 条";
+            renderComparison(data.CC1States, data.CC2States);
+            document.getElementById("json").textContent = JSON.stringify(data, null, 2);
+            result.hidden = false;
+        } catch (error) {
+            errorBox.textContent = error.message;
+            errorBox.hidden = false;
+            hexInput.setAttribute("aria-invalid", "true");
+        }
+    }
+
+    document.getElementById("inputForm").addEventListener("submit", event => {
+        event.preventDefault();
+        parseInput();
+    });
+    document.getElementById("exampleBtn").addEventListener("click", () => {
+        hexInput.value = sampleHex;
+        parseInput();
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+        hexInput.value = "";
+        resetResult();
+        hexInput.focus();
+    });
+    hexInput.addEventListener("input", resetResult);
+</script>
+</body>
+</html>
