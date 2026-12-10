@@ -104,6 +104,7 @@
         ["激活状态", cc => cc.active, { 0: "激活", 1: "非激活", 2: "未知" }],
         ["主备状态", cc => cc.hoststyle, { 0xaa: "A 系主用，B 系备用", 0x55: "A 系备用，B 系主用", 0x77: "A 系主用，B 系故障", 0x99: "A 系故障，B 系主用", 0xff: "双系故障" }],
         ["主备同步", cc => cc.syncState, { 0: "不同步", 1: "同步" }],
+        ["风扇状态", cc => cc.fanState, { 0: "正常", 1: "故障", 2: "未知" }],
         ["ATP 自检", cc => cc.isAc, { true: "通过", false: "未通过" }],
         ["TI 主机", cc => cc.ti_host_status, { 0: "正常", 1: "异常", 2: "未知" }],
         ["ATS 通信", cc => cc.commstates?.atsCommState, atsLabels],
